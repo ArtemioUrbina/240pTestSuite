@@ -666,7 +666,7 @@ void drawGrid() {
 	if(gridResolution == 2 || gridResolution == 3)
 		back->scale = 0;
 	
-	setMenuVideo(0);
+	setMenuVideo(VIDEO_MENU_DISABLED);
 	changeVMode(targetRes[gridResolution]);
 	while(!end) {
 		getDisplay();
@@ -708,7 +708,7 @@ void drawGrid() {
 	freeImage(&back);
 	
 	changeVMode(oldVMode);
-	setMenuVideo(1);
+	setMenuVideo(VIDEO_MENU_ENABLED);
 	setClearScreen();
 }
 

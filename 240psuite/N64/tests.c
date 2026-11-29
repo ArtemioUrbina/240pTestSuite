@@ -1171,7 +1171,7 @@ void drawAlternate240p480i()
 	if(vMode != SUITE_320x240 && vMode != SUITE_320x288)
 		changeVMode(RESOLUTION_320x240);	
 	
-	setMenuVideo(0);
+	setMenuVideo(VIDEO_MENU_DISABLED);
 	useReducedWidthSpace(0);
 	while(!done) {
 		int x = 12;
@@ -1288,7 +1288,7 @@ void drawAlternate240p480i()
 		}
 	}	
 	
-	setMenuVideo(1);
+	setMenuVideo(VIDEO_MENU_ENABLED);
 	
 	useReducedWidthSpace(1);
 	changeVMode(oldvmode);	

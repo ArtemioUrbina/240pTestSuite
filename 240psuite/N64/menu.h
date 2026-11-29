@@ -29,18 +29,24 @@
 #include "help.h"
 #include "controller.h"
 
-#define VERSION_NUMBER "N64 0.96 RC"
+#define VERSION_NUMBER "N64 0.97 RC"
 #ifndef VERSION_DATE
-#define VERSION_DATE "2026/04/27"
+#define VERSION_DATE "2026/11/29"
 #endif
 
 void checkMenu(char *help, int *reload);
 void checkStart(joypad_buttons_t keys);
 void showMenu();
 void selectVideoMode(int useBack);
+void selectOptions(int useBack);
 void changePALBackgroundColor(int useBack);
 void drawCredits(int usebuffer);
 void setMenuVideo(int showVideoOption);
+
+// setMenuVideo() values, anything but VIDEO_MENU_ENABLED greys out Video
+#define VIDEO_MENU_DISABLED		0	// the screen sets the video mode itself
+#define VIDEO_MENU_ENABLED		1
+#define VIDEO_MENU_NEEDS_XP		2	// 32-bit 480i/576i needs the Expansion Pak
 
 void setToLowResIfNeeded();
 void resetResIfNeeded();

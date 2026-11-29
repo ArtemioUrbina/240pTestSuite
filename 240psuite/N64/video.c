@@ -71,6 +71,9 @@ bitdepth_t		__newInternalBPPChange = DEPTH_16_BPP;
 int 			__changeInternalRes = 0;
 int				__changeInternalBPP = 0;
 int				__videoModeFailed = 0;
+int				__forceVideoReinit = 0;
+
+int				viFilter = SUITE_FILTER_OFF;
 
 float getFrameLen() {
 	return __vblTicks / (TICKS_PER_SECOND / 1000.0f);
@@ -217,7 +220,7 @@ int getHardHeight() {
 }
 
 void checkInternalResChange() {
-	if(!__changeInternalRes && !__changeInternalBPP)
+	if(!__changeInternalRes && !__changeInternalBPP && !__forceVideoReinit)
 		return;
 	
 	setVideoInternal(__changeInternalRes ? __newInternalResChange : current_resolution);
@@ -386,6 +389,44 @@ resolution_t adjustResForPAL(resolution_t res, int pal288) {
 	return res;
 }
 
+/*
+	VI filter selected in Options, mapped to libDragon presets per mode.
+	libDragon asserts with no filtering for widths under 320 in 16 bit
+	(NTSC VI bug, issue #66), those modes keep resample.
+	Dedither and anti-alias could be added later for 3D tests.
+*/
+static filter_options_t getFilterForMode(int filter, resolution_t res, bitdepth_t bpp) {
+	switch(filter) {
+		case SUITE_FILTER_OFF:
+			if(bpp == DEPTH_16_BPP && res.width < 320)
+				return FILTERS_RESAMPLE;
+			return FILTERS_DISABLED;
+		default:
+			return FILTERS_RESAMPLE;
+	}
+}
+
+// Applied on the next frame, the display is initialized again
+void applyVideoOptions() {
+	__forceVideoReinit = 1;
+}
+
+// The selected filter can't be used in the current mode, resample is used
+int isVIFilterAvailable() {
+	if(viFilter == SUITE_FILTER_ON)
+		return 1;
+	return(getFilterForMode(viFilter, current_resolution, current_bitdepth) != FILTERS_RESAMPLE);
+}
+
+char *getVIFilterName(int filter) {
+	switch(filter) {
+		case SUITE_FILTER_OFF:
+			return "Off";
+		default:
+			return "On";
+	}
+}
+
 // display_init() asserts if a framebuffer can't be allocated, so we try them first
 static int framebuffersFit(resolution_t res, bitdepth_t bpp, int buffers) {
 	surface_t	test[3];
@@ -414,10 +455,11 @@ void setVideoInternal(resolution_t newRes) {
 	
 	newRes = adjustResForPAL(newRes, enablePAL288);
 	
-	if(vMode != SUITE_NONE && 
+	if(vMode != SUITE_NONE && !__forceVideoReinit &&
 		isSameRes(&newRes, &current_resolution, 1) &&
 		current_bitdepth == __newInternalBPPChange)
 		return;
+	__forceVideoReinit = 0;
 	
 	if(videoSet) {
 		// RDP must be done with all framebuffers before we free them
@@ -456,6 +498,7 @@ void setVideoInternal(resolution_t newRes) {
 	
 	current_resolution = newRes;
 	current_bitdepth = __newInternalBPPChange;
+	current_antialias = getFilterForMode(viFilter, current_resolution, current_bitdepth);
 	
 	display_init(current_resolution, current_bitdepth, current_buffers, current_gamma, current_antialias);
 	
@@ -697,6 +740,9 @@ void getVideoModeStr(char *res, int shortdesc) {
 
 void changeTo32BitDepthOnVBlank() {
 	setToLowResIfNeeded();
+	// 640x480/576 at 32 bits doesn't fit in 4MB, don't offer 480i/576i from the menu
+	if(!hasMemExpansion())
+		setMenuVideo(VIDEO_MENU_NEEDS_XP);
 	if(current_bitdepth == DEPTH_32_BPP)
 		return;
 	__newInternalBPPChange = DEPTH_32_BPP;
@@ -708,6 +754,7 @@ void changeTo16BitDepthOnVBlank() {
 		return;
 	__newInternalBPPChange = DEPTH_16_BPP;
 	__changeInternalBPP = 1;
+	setMenuVideo(VIDEO_MENU_ENABLED);
 	resetResIfNeeded();
 }
 

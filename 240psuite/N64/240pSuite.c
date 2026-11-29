@@ -126,6 +126,9 @@ int main(void) {
 					selectVideoMode(1);
 					break;
 				case 7:
+					selectOptions(1);
+					break;
+				case 8:
 					drawCredits(1);
 					break;
 			}
@@ -218,9 +221,12 @@ void drawPatternsMenu(void) {
 					selectVideoMode(1);
 					break;
 				case 6:
-					drawCredits(1);
+					selectOptions(1);
 					break;
 				case 7:
+					drawCredits(1);
+					break;
+				case 8:
 					exit = 1;
 					break;
 			}
@@ -654,9 +660,12 @@ void drawAudioTestsMenu() {
 					selectVideoMode(1);
 					break;
 				case 6:
-					drawCredits(1);
+					selectOptions(1);
 					break;
 				case 7:
+					drawCredits(1);
+					break;
+				case 8:
 					exit = 1;
 					break;
 			}
@@ -751,9 +760,12 @@ void drawHardwareTestsMenu() {
 					selectVideoMode(1);
 					break;
 				case 6:
-					drawCredits(1);
+					selectOptions(1);
 					break;
 				case 7:
+					drawCredits(1);
+					break;
+				case 8:
 					exit = 1;
 					break;
 			}
@@ -784,5 +796,6 @@ void drawIntro() {
 void drawFooter(int x, int *y, int *sel, int *c) {
 	drawStringS(x, *y, 0xFF, *sel == *c ? 0 : 0xFF, *sel == *c ? 0 : 0xFF, "Help"); *y += fh; (*c)++;
 	drawStringS(x, *y, 0xFF, *sel == *c ? 0 : 0xFF, *sel == *c ? 0 : 0xFF, "Video"); *y += fh; (*c)++;
+	drawStringS(x, *y, 0xFF, *sel == *c ? 0 : 0xFF, *sel == *c ? 0 : 0xFF, "Options"); *y += fh; (*c)++;
 	drawStringS(x, *y, 0xFF, *sel == *c ? 0 : 0xFF, *sel == *c ? 0 : 0xFF, "Credits"); *y += fh; (*c)++;
 }

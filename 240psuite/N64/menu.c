@@ -28,7 +28,8 @@
 #include "mcs.h"
 
 int showMenuSet = 0;
-int enableVideoOption = 1;
+int __isUnsupportedHighRes = 0;
+int enableVideoOption = VIDEO_MENU_ENABLED;
 
 void checkMenu(char *help, int *reload) {
 	if(showMenuSet)	{
@@ -106,15 +107,24 @@ void showMenu() {
 		drawStringS(x, y, r, sel == c ? 0 : g, sel == c ? 0 : b, "Help"); y += fh; c++;
 		sprintf(str, "Video");
 		getVideoModeStr(str+5, 1);
-		if(enableVideoOption) {
+		if(enableVideoOption == VIDEO_MENU_ENABLED) {
 			drawStringS(x, y, r, sel == c ? 0 : g, sel == c ? 0 : b, str); y += fh; c++;
 		}
 		else {
 			drawStringS(x, y, sel == c ? 0xff:0x98, sel == c ? 0xaa:0x98, sel == c ? 0xaa:0x98, str); y += fh; c++;
 		}
 
+		drawStringS(x, y, r, sel == c ? 0 : g, sel == c ? 0 : b, "Options"); y += fh; c++;
 		drawStringS(x, y, r, sel == c ? 0 : g, sel == c ? 0 : b, "Credits"); y += 2*fh; c++;
 		drawStringS(x, y, r, sel == c ? 0 : g, sel == c ? 0 : b, "Close"); 
+		
+		if(sel == 2 && enableVideoOption != VIDEO_MENU_ENABLED) {
+			y = menu->y+100;
+			if(enablePAL288)
+				y -= OFFSET_288P;
+			drawStringC(y, r-0x30, g-0x30, b-0x30, enableVideoOption == VIDEO_MENU_NEEDS_XP ?
+				"Needs the Expansion Pak" : "Set by this screen");
+		}
 		
 		drawNoVsyncWithAudio();
 		
@@ -140,13 +150,16 @@ void showMenu() {
 					helpWindow(helpData);
 					break;
 				case 2:
-					if(enableVideoOption)
+					if(enableVideoOption == VIDEO_MENU_ENABLED)
 						selectVideoMode(1);
 					break;
 				case 3:
-					drawCredits(1);
+					selectOptions(1);
 					break;
 				case 4:
+					drawCredits(1);
+					break;
+				case 5:
 					end = 1;
 					break;
 			}
@@ -215,23 +228,6 @@ void selectVideoMode(int useBack) {
 			drawStringS(x, y, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, buffer); y += fh; c++;
 		}
 		
-		// PAL Background, only used in 288p/576i
-		sprintf(buffer, "Enable PAL Background: %s", enablePALBG ? "yes" : "no");
-		if(isPAL) {
-			drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, buffer); y += fh; c++;
-		}
-		else {
-			drawStringS(x, y, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, buffer); y += fh; c++;
-		}
-		
-		sprintf(buffer, "Change PAL Background: [%X,%X,%X]", palBackR, palBackG, palBackB);
-		if(isPAL) {
-			drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, buffer); y += fh; c++;
-		}
-		else {
-			drawStringS(x, y, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, buffer); y += fh; c++;
-		}
-		
 		/* PAL60 is disabled in libdragon preview 
 		y += fh;
 		sprintf(buffer, "Enable PAL 60: %s", current_resolution.pal60 ? "yes" : "no");
@@ -252,11 +248,6 @@ void selectVideoMode(int useBack) {
 		if(isPAL && sel == 3) {
 			y += fh/2;
 			drawStringC(y + 2*fh, r-0x30, g-0x30, b-0x30, "240p patterns are centered");
-		}
-		
-		if(isPAL && !enablePAL288 && (sel == 4 || sel == 5)) {
-			y += fh/2;
-			drawStringC(y + 2*fh, r-0x30, g-0x30, b-0x30, "Only used in 288p and 576i");
 		}
 		
 		drawStringC(back->y+216-(enablePAL288 ? OFFSET_288P : 0), r, g, b, "Press START for help");
@@ -292,23 +283,17 @@ void selectVideoMode(int useBack) {
 			switch(sel)	{			
 				case 1:						
 					changeVMode(RESOLUTION_320x240);
+					__isUnsupportedHighRes = 0;	// the user picked a mode, don't restore on exit
 					break;
 				case 2:
 					changeVMode(RESOLUTION_640x480);
+					__isUnsupportedHighRes = 0;
 					break;
 				case 3:
 					if(isPAL)
 						togglePAL288();
 					break;
 				case 4:
-					if(isPAL)
-						enablePALBG = !enablePALBG;
-					break;
-				case 5:
-					if(isPAL)
-						changePALBackgroundColor(useBack);
-					break;
-				case 6:
 					close = 1;
 					break;
 				default:
@@ -319,6 +304,127 @@ void selectVideoMode(int useBack) {
 	freeImage(&back);
 	if(!isSameRes(&oldVmode, &current_resolution, 1))
 		setClearScreen();
+	if(!hasMenuFB())
+		setClearScreen();
+}
+
+void selectOptions(int useBack) {
+	int 			sel = 1, close = 0;
+	image	 		*back = NULL;
+	char 			buffer[40];
+	joypad_buttons_t keys;
+	
+	back = loadImage("rom:/help.sprite");
+	if(!back)
+		return;
+	back->center = 1;
+	
+	while(!close) {		
+		int     r = 0xff;
+		int     g = 0xff;
+		int     b = 0xff;
+		int   	c = 1, x, y;
+				
+		getDisplay();
+
+		if(useBack)
+			drawMenuFB();
+		rdpqStart();
+		rdpqDrawImage(back);
+		rdpqEnd();
+
+		x = back->x + 40;
+		y = back->y + 17;
+		
+		if(enablePAL288)
+			y -= OFFSET_288P;
+		
+		drawStringC(y, 0xff, 0xff, 0xff, "240p Test Suite Options");
+		y += 4*fh; 
+		
+		drawStringS(x, y, 0x00, 0xff, 0x00, "Video Options"); y += fh; 
+		
+		sprintf(buffer, "Horizontal Filter: %s", getVIFilterName(viFilter));
+		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, buffer); y += fh; c++;
+		
+		y += fh;
+		if(isPAL) {
+			drawStringS(x, y, 0x00, 0xff, 0x00, "PAL Options"); y += fh; 
+			sprintf(buffer, "Enable PAL Background: %s", enablePALBG ? "yes" : "no");
+			drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, buffer); y += fh; c++;
+			sprintf(buffer, "Change PAL Background: [%X,%X,%X]", palBackR, palBackG, palBackB);
+			drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, buffer); y += fh; c++;
+		}
+		else {
+			drawStringS(x, y, 0x22, 0x44, 0x22, "PAL Options"); y += fh; 
+			sprintf(buffer, "Enable PAL Background: %s", enablePALBG ? "yes" : "no");
+			drawStringS(x, y, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, buffer); y += fh; c++;
+			sprintf(buffer, "Change PAL Background: [%X,%X,%X]", palBackR, palBackG, palBackB);
+			drawStringS(x, y, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, sel == c ? 0x77 : 0xAA, buffer); y += fh; c++;
+		}
+
+		y += fh/2;
+			
+		drawStringS(x, y + fh, r-0x40, sel == c ? 0 : g, sel == c ? 0 : b, "Back to Main Menu"); 		
+		
+		y += fh/2;
+		if(sel == 1 && !isVIFilterAvailable())
+			drawStringC(y + 2*fh, r-0x30, g-0x30, b-0x30, "Not available in this mode");
+		if(isPAL && !enablePAL288 && (sel == 2 || sel == 3))
+			drawStringC(y + 2*fh, r-0x30, g-0x30, b-0x30, "Only used in 288p and 576i");
+		
+		drawStringC(back->y+216-(enablePAL288 ? OFFSET_288P : 0), r, g, b, "Press START for help");
+	
+		drawNoVsyncWithAudio();
+
+		joypad_poll();
+		keys = controllerButtonsDown();
+		
+		if(keys.d_up) {
+		    sel --;
+		    if(sel < 1)
+			    sel = c;		
+	    }
+	    
+	    if(keys.d_down) {
+		    sel ++;
+		    if(sel > c)
+			    sel = 1;	
+	    }	
+
+		if(keys.start) {
+			char *oldHelp = helpData;
+			
+			helpWindow(OPTIONSHELP);
+			helpData = oldHelp;
+		}		
+			
+		if(keys.b)
+			close = 1;	
+	
+		if(keys.a) {     
+			switch(sel)	{			
+				case 1:
+					viFilter = (viFilter + 1) % SUITE_FILTER_COUNT;
+					applyVideoOptions();
+					break;
+				case 2:
+					if(isPAL)
+						enablePALBG = !enablePALBG;
+					break;
+				case 3:
+					if(isPAL)
+						changePALBackgroundColor(useBack);
+					break;
+				case 4:
+					close = 1;
+					break;
+				default:
+					break;
+			}
+		}		
+	}
+	freeImage(&back);
 	if(!hasMenuFB())
 		setClearScreen();
 }
@@ -366,7 +472,7 @@ void changePALBackgroundColor(int useBack) {
 		sprintf(color, "Blue:  0x%02X", palBackB);
 		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, color); y += fh; c++;
 		
-		drawStringS(x, y + fh, r-0x40, sel == c ? 0 : g, sel == c ? 0 : b, "Back to Video Modes"); 
+		drawStringS(x, y + fh, r-0x40, sel == c ? 0 : g, sel == c ? 0 : b, "Back to Options"); 
 		
 		if(sel != c)
 			drawStringC(y + 4*fh, r, g, b, "Adjust with L/R, Left/Right or C");
@@ -725,8 +831,6 @@ void drawMessageBox(char *msg) {
 int drawAskQuestion(char *msg) {
 	return(drawMessageBoxInternal(msg, 1));
 }
-
-int __isUnsupportedHighRes = 0;
 
 void setToLowResIfNeeded() {
 	if(isUnsupportedHighRes()) {

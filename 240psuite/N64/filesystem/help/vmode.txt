@@ -67,7 +67,7 @@ borders on top and bottom.
 
 #CPAL Background#C fills the area
 around 240p patterns with a
-selectable color in 288p/576i.
+color, set it in #COptions#C.
 PAL pixels are wider than NTSC
 ones, geometry patterns have
 PAL specific versions.

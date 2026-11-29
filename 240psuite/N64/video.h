@@ -79,6 +79,18 @@ void initVideo();
 void changeVMode(resolution_t newRes);
 void togglePAL60();
 void togglePAL288();
+
+/* VI horizontal filter, from Options */
+
+#define SUITE_FILTER_OFF		0	// no filtering, needs 320 or more pixels in 16 bit
+#define SUITE_FILTER_ON		1	// libDragon resample, horizontal interpolation
+#define SUITE_FILTER_COUNT		2
+
+extern int viFilter;
+
+void applyVideoOptions();
+int isVIFilterAvailable();
+char *getVIFilterName(int filter);
 resolution_t adjustResForPAL(resolution_t res, int pal288);
 
 int isSameRes(resolution_t *res1, const resolution_t *res2, int palCheck);
