@@ -565,7 +565,7 @@ void drawSystemInfo() {
 }
 
 #define NUM_PHOTOS		4
-#define PHOTO_INFO_FRAMES	120
+#define PHOTO_INFO_FRAMES	30
 
 void drawPhotoViewer() {
 	int 			end = 0, photo = 0, reload = 1, info = PHOTO_INFO_FRAMES;
@@ -596,7 +596,7 @@ void drawPhotoViewer() {
 		
 		if(info) {
 			sprintf(buffer, "Photo %d/%d", photo + 1, NUM_PHOTOS);
-			drawStringCB(222, 0xff, 0xff, 0xff, buffer);
+			drawStringCB(222, 0xaa, 0xaa, 0xaa, buffer);
 			info--;
 		}
 		

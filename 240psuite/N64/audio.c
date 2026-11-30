@@ -98,7 +98,7 @@ void drawMDFourier() {
 			
 			drawStringC(42, 0x00, 0xff, 0x00, "MDFourier");
 			if(isPlaying)
-				drawStringC(100, 0xff, 0xff, 0xff, "Playing back ");
+				drawStringC(100, 0xff, 0xff, 0xff, "Playing back, #GB#G stops it");
 			else {
 				drawStringC(100, 0xff, 0xff, 0xff, "Press #GA#G to play");
 				drawStringC(180, 0xff, 0xff, 0xff, "Press #CSTART#C for HELP.");
@@ -161,7 +161,7 @@ typedef struct rectangle_type {
 void drawAudioSyncTest() {
 	int 		done = 0, paused = 0, playtone = 0;
 	int			y = 0, speed = -1, W = 320;
-	int			testMode = REGULAR_TEST, countScope = 0;
+	int			testMode = REGULAR_TEST, countScope = 0, offset = 0;
 	rect_t		rectL, rectR, sprite;
 	float		hstep = 0;
 	wav64_t 	beepSamples;
@@ -222,10 +222,11 @@ void drawAudioSyncTest() {
 				rdpqClearScreen();
 			rdpqEnd();
 
-			drawBoxClipped(__disp, rectL.x, rectL.y, rectL.w, rectL.h, COLOR_W);
-			drawBoxClipped(__disp, rectR.x, rectR.y, rectR.w, rectR.h, COLOR_W);
-			drawBoxClipped(__disp, 0, 188, W, 8, COLOR_W);
-			drawBoxClipped(__disp, sprite.x, sprite.y, sprite.w, sprite.h, COLOR_W);
+			offset = enablePAL288 ? OFFSET_288P : 0;
+			drawBoxClipped(__disp, rectL.x, rectL.y + offset, rectL.w, rectL.h, COLOR_W);
+			drawBoxClipped(__disp, rectR.x, rectR.y + offset, rectR.w, rectR.h, COLOR_W);
+			drawBoxClipped(__disp, 0, 188 + offset, W, 8, COLOR_W);
+			drawBoxClipped(__disp, sprite.x, sprite.y + offset, sprite.w, sprite.h, COLOR_W);
 
 			checkMenu(AUDIOSYNCHELP, NULL);
 			waitVsyncWithAudio();
@@ -240,13 +241,15 @@ void drawAudioSyncTest() {
 			}
 			else
 				rdpqClearScreen();
-			if(countScope == (SCOPE_FRAMES + AUDIO_SYNC_FRAMES)) 
+			if(countScope == (SCOPE_FRAMES + AUDIO_SYNC_FRAMES) && !paused) 
 				playtone = 1;
 			rdpqEnd();
 			
 			checkMenu(AUDIOSYNCHELP, NULL);
 			waitVsyncWithAudio();
-			countScope++;
+
+			if(!paused)
+				countScope++;
 		}
 		
 		if(playtone == 1) {
@@ -285,11 +288,11 @@ void drawAudioTest() {
 										{ 1, "Traditional" }
 										};
 										
-	int tmpRes = selectMenu("Select", verMenuData, 2, 1);
+	int tmpRes = selectMenu("Sound Test", verMenuData, 2, 1);
 	if(tmpRes == MENU_CANCEL)
 		return;
 	if(tmpRes == 1)
-		drawAudioTestDicrete();
+		drawAudioTestDiscrete();
 	else
 		drawAudioTestAnalog();
 }
@@ -297,7 +300,7 @@ void drawAudioTest() {
 #define ST_BUFFERS		1
 #define ST_CHANNELS		3
 
-void drawAudioTestDicrete() {
+void drawAudioTestDiscrete() {
 	int end = 0, sel = 1;
 	image *back = NULL;
 	joypad_buttons_t keys;
@@ -346,6 +349,7 @@ void drawAudioTestDicrete() {
 		drawStringS(90, 120, 0xff, sel == 0 ? 0 : 0xff,	sel == 0 ? 0 : 0xff, "Left");
 		drawStringC(130, 0xff, sel == 1 ? 0 : 0xff, sel == 1 ? 0 : 0xff, "Center");
 		drawStringS(190, 120, 0xff, sel == 2 ? 0 : 0xff, sel == 2 ? 0 : 0xff, "Right");
+		drawStringC(180, 0xff, 0xff, 0xff, "Left/Right to select, #GA#G to play");
 		
 		checkMenu(SOUNDHELP, NULL);
 		drawNoVsyncWithAudio();
@@ -392,9 +396,6 @@ void drawAudioTestDicrete() {
 	wav64_close(&center);
 	wav64_close(&right);
 }
-
-#define ST_BUFFERS		1
-#define ST_CHANNELS		3
 
 extern int num;
 
@@ -454,14 +455,20 @@ void drawAudioTestAnalog() {
 			text --;
 		}
 		
+		checkMenu(SOUNDANALOGHELP, NULL);
 		drawNoVsyncWithAudio();
 		
 		joypad_poll();
 		keys = controllerButtonsDown();
 		
+		checkStart(keys);
 		x = getJoyX();
 		if(x != lx) {
 			pan = ((float)x + 85.0)/170.0;
+			if(pan < 0.0)
+				pan = 0.0;
+			if(pan > 1.0)
+				pan = 1.0;
 			mixer_ch_set_vol_pan(1, 1, pan);
 			text = 0xaa;
 			lx = x;

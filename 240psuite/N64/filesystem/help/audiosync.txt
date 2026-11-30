@@ -2,7 +2,7 @@
 
 This test flashes the screen
 white for a frame, along with a
-#C1 khz#C test tone.
+#C1 kHz#C test tone.
 
 You can verify the sync between
 audio and video with recording

@@ -1,8 +1,12 @@
-             SOUND
+           SOUND TEST
 
-This simple test plays a sound
-in either or both channels.
+Plays a sound in the #CLeft#C,
+#CCenter#C or #CRight#C channel. Center
+plays in both.
 
 It can be used to determine if
 the audio chain is working
 properly.
+
+#YLeft/Right#Y select the channel
+and #GA#G plays it.

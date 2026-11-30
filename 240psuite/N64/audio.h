@@ -29,7 +29,7 @@ void closeMixerAudio(int channels);
 void drawAudioSyncTest();
 void drawMDFourier();
 void drawAudioTest();
-void drawAudioTestDicrete();
+void drawAudioTestDiscrete();
 void drawAudioTestAnalog();
 void drawAudioTestPLII();
 
