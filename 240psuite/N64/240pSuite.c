@@ -607,7 +607,6 @@ void drawAudioTestsMenu() {
 		rdpqEnd();
 		
 		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "Sound Test"); y += fh; c++;
-		//drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "Prologic II Sound Test"); y += fh; c++;
 		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "Audio Sync Test"); y += fh; c++;    
 		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "MDFourier"); y += 2*fh; c++;
 		drawFooter(x, &y, &sel, &c);
@@ -642,11 +641,6 @@ void drawAudioTestsMenu() {
 				case 1:
 					drawAudioTest();
 					break;
-				/*
-				case 2:
-					drawAudioTestPLII();
-					break;
-				*/
 				case 2:
 					drawAudioSyncTest();
 					break;

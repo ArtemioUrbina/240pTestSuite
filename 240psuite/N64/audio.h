@@ -31,6 +31,5 @@ void drawMDFourier();
 void drawAudioTest();
 void drawAudioTestDiscrete();
 void drawAudioTestAnalog();
-void drawAudioTestPLII();
 
 #endif
