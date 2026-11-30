@@ -439,7 +439,192 @@ void drawControllerTest() {
 			joypad_set_rumble_active((joypad_port_t)i, false);
 	}
 	
-	holdImage(back, 10);
+	freeImage(&back);
+	changeTo16BitDepthOnVBlank();
+}
+
+#define SYSINFO_VALUE_X	96		// after the label column
+
+void drawSysInfoLine(int x, int y, char *label, char *value) {
+	drawStringS(x, y, 0x00, 0xff, 0x00, label);
+	drawStringS(x + SYSINFO_VALUE_X, y, 0xff, 0xff, 0xff, value);
+}
+
+void drawSystemInfo() {
+	int 			end = 0, i = 0, x = 0, y = 0, hasVersion = 0;
+	image			*back = NULL;
+	char 			buffer[60], desc[20];
+	eeprom_type_t	eeprom = EEPROM_NONE;
+	reset_type_t	reset = RESET_COLD;
+	sys_version_t	version;
+	heap_stats_t	stats;
+	joypad_buttons_t keys;
+	
+	memset(&version, 0, sizeof(sys_version_t));
+	hasVersion = sys_get_version(&version);
+	eeprom = eeprom_present();
+	reset = sys_reset_type();
+	
+	back = loadImage("rom:/help.sprite");
+	if(!back)
+		return;
+	back->center = 1;
+	
+	while(!end) {
+		getDisplay();
+
+		rdpqStart();
+		rdpqClearScreen();
+		rdpqDrawImage(back);
+		rdpqEnd();
+		
+		x = back->x + 32;
+		y = back->y + 17;
+		if(enablePAL288)
+			y -= OFFSET_288P;
+		
+		drawStringC(y, 0xff, 0xff, 0xff, "System Information");
+		y += 2*fh;
+		
+		drawSysInfoLine(x, y, "Console:", sys_bbplayer() ? "iQue Player" : "Nintendo 64"); y += fh;
+		
+		switch(get_tv_type()) {
+			case TV_NTSC:
+				sprintf(buffer, "NTSC");
+				break;
+			case TV_PAL:
+				sprintf(buffer, "PAL");
+				break;
+			case TV_MPAL:
+				sprintf(buffer, "MPAL");
+				break;
+			default:
+				sprintf(buffer, "Unknown");
+				break;
+		}
+		drawSysInfoLine(x, y, "TV Type:", buffer); y += fh;
+		
+		sprintf(buffer, "%d MB%s", get_memory_size()/0x100000, hasMemExpansion() ? " (Exp. Pak)" : "");
+		drawSysInfoLine(x, y, "RDRAM:", buffer); y += fh;
+		
+		sys_get_heap_stats(&stats);
+		sprintf(buffer, "%d of %d KB used", stats.used/1024, stats.total/1024);
+		drawSysInfoLine(x, y, "Heap:", buffer); y += fh;
+		
+		drawSysInfoLine(x, y, "Reset:", reset == RESET_WARM ? "Warm (reset button)" : "Cold (power on)"); y += 2*fh;
+		
+		getVideoModeStr(desc, 0);
+		sprintf(buffer, "%s %d bit", desc, current_bitdepth == DEPTH_32_BPP ? 32 : 16);
+		drawSysInfoLine(x, y, "Video:", buffer); y += fh;
+		
+		sprintf(buffer, "%0.3f Hz", display_get_refresh_rate());
+		drawSysInfoLine(x, y, "Refresh:", buffer); y += fh;
+		
+		switch(eeprom) {
+			case EEPROM_4K:
+				sprintf(buffer, "EEPROM 4 Kbit");
+				break;
+			case EEPROM_16K:
+				sprintf(buffer, "EEPROM 16 Kbit");
+				break;
+			default:
+				sprintf(buffer, "No EEPROM");
+				break;
+		}
+		drawSysInfoLine(x, y, "Cart Save:", buffer); y += 2*fh;
+		
+		for(i = 0; i < JOYPAD_PORT_COUNT; i++) {
+			getPortDescription((joypad_port_t)i, desc);
+			drawSysInfoLine(x, y, i == 0 ? "Controllers:" : "", desc); y += fh;
+		}
+		y += fh;
+		
+		sprintf(buffer, "%s %s", VERSION_NUMBER, VERSION_DATE);
+		drawSysInfoLine(x, y, "Suite:", buffer); y += fh;
+		
+		if(hasVersion) {
+			version.hash[7] = '\0';
+			sprintf(buffer, "%s %s%s", version.branch, version.hash, version.dirty ? "*" : "");
+			drawSysInfoLine(x, y, "libdragon:", buffer); y += fh;
+			drawSysInfoLine(x, y, "", version.commit_date);
+		}
+		else
+			drawSysInfoLine(x, y, "libdragon:", "unknown");
+		
+		checkMenu(SYSINFOHELP, NULL);
+		waitVsync();
+		
+		joypad_poll();
+		keys = controllerButtonsDown();
+		
+		checkStart(keys);
+		if(keys.b)
+			end = 1;
+	}
+	freeImage(&back);
+}
+
+#define NUM_PHOTOS		4
+#define PHOTO_INFO_FRAMES	120
+
+void drawPhotoViewer() {
+	int 			end = 0, photo = 0, reload = 1, info = PHOTO_INFO_FRAMES;
+	image 			*back = NULL;
+	char 			buffer[30];
+	char			*photos[NUM_PHOTOS] = {	"rom:/controller1.sprite",
+											"rom:/controller2.sprite",
+											"rom:/credits1.sprite",
+											"rom:/credits2.sprite" };
+	joypad_buttons_t keys;
+	
+	changeTo32BitDepthOnVBlank();
+	while(!end) {
+		if(reload) {
+			freeImage(&back);
+			back = loadImage(photos[photo]);
+			if(!back)
+				break;
+			reload = 0;
+		}
+		
+		getDisplay();
+
+		rdpqStart();
+		rdpqClearScreen();
+		rdpqDrawImage(back);
+		rdpqEnd();
+		
+		if(info) {
+			sprintf(buffer, "Photo %d/%d", photo + 1, NUM_PHOTOS);
+			drawStringCB(222, 0xff, 0xff, 0xff, buffer);
+			info--;
+		}
+		
+		checkMenu(PHOTOSHELP, NULL);
+		waitVsync();
+		
+		joypad_poll();
+		keys = controllerButtonsDown();
+		
+		checkStart(keys);
+		if(keys.b)
+			end = 1;º
+		
+		if(keys.d_right || keys.r || keys.a) {
+			photo = (photo + 1) % NUM_PHOTOS;
+			reload = 1;
+			info = PHOTO_INFO_FRAMES;
+		}
+		
+		if(keys.d_left || keys.l) {
+			photo = (photo + NUM_PHOTOS - 1) % NUM_PHOTOS;
+			reload = 1;
+			info = PHOTO_INFO_FRAMES;
+		}
+		
+		if(keys.c_down)
+			info = info ? 0 : PHOTO_INFO_FRAMES;
+	}
 	
 	freeImage(&back);
 	changeTo16BitDepthOnVBlank();

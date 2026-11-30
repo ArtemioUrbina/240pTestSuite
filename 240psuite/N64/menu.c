@@ -25,7 +25,6 @@
 #include "image.h"
 #include "controller.h"
 #include "menu.h"
-#include "mcs.h"
 
 int showMenuSet = 0;
 int __isUnsupportedHighRes = 0;
@@ -643,10 +642,6 @@ void drawCredits(int usebuffer) {
 			}
 		}
 		
-		if(keys.c_up) {
-			drawMCSScreen(400, 1, rand()%2);
-		}
-		
 		if(keys.c_left) {
 			setClearScreen();
 			drawSplash("rom:/libdragon.sprite", LOGO_HOLD, 16);
@@ -659,8 +654,6 @@ void drawCredits(int usebuffer) {
 		
 		counter ++;			
 	}
-	
-	holdImage(back, 10);
 	
 	freeImage(&back);
 	if(qr)

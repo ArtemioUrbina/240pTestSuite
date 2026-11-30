@@ -1,0 +1,22 @@
+       SYSTEM INFORMATION
+
+Shows what the suite detected
+on this console. Nothing is
+written.
+
+#YTV Type#Y comes from the boot
+code: #GNTSC#G, #GPAL#G or #GMPAL#G, the
+last one used in Brazil.
+#YRDRAM#Y is 8 MB with the
+#CExpansion Pak#C, 4 MB without.
+#YHeap#Y is the memory the suite is
+using right now.
+#YReset#Y tells if the console was
+powered on or reset with the
+button.
+
+#YCart Save#Y only detects EEPROM,
+SRAM and FlashRAM can't be
+probed safely.
+#YControllers#Y use the same names
+as the #CController Test#C.

@@ -1,0 +1,11 @@
+        HARDWARE PHOTOS
+
+#GLaura Olvera#G's photos of N64.
+
+#YLeft/Right#Y, #YL/R#Y or #YA#Y change
+the photo.
+
+#YC-Down#Y shows or hides the photo
+number.
+
+#YB#Y returns to the menu.

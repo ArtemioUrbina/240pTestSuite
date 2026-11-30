@@ -39,6 +39,8 @@ extern char *helpData;
 #define STRIPESHELP		"/help/stripes.txt"
 #define MDFOURIERHELP	"/help/mdfourier.txt"
 #define MEMORYHELP		"/help/memory.txt"
+#define SYSINFOHELP		"/help/sysinfo.txt"
+#define PHOTOSHELP		"/help/photos.txt"
 #define PASSIVELAG		"/help/passivelag.txt"
 #define STRIPED			"/help/striped.txt"
 #define ALTERNATE		"/help/alt240p.txt"

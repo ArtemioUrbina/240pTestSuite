@@ -24,6 +24,8 @@
 
 void drawControllerTest();
 void drawMemoryViewer(void *startAddress);
+void drawSystemInfo();
+void drawPhotoViewer();
 
 
 #endif

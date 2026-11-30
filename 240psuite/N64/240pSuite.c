@@ -686,7 +686,7 @@ void drawHardwareTestsMenu() {
 	image *bg = NULL, *sd = NULL;
 	
 	while(!exit) {
-		int c = 1, x = 55, y = 90;
+		int c = 1, x = 55, y = 65;
 		int r = 0xFF, g = 0xFF, b = 0xFF;
 		
 		if(reload) {
@@ -714,7 +714,10 @@ void drawHardwareTestsMenu() {
 		
 		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "Controller Test"); y += fh; c++;
 		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "Memory Viewer"); y += fh; c++;
-		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "3D Demo"); y += 2*fh; c++;
+		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "System Information"); y += fh; c++;
+		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "3D Demo"); y += fh; c++;
+		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "3D Logos"); y += fh; c++;
+		drawStringS(x, y, r, sel == c ? 0 : g,	sel == c ? 0 : b, "Hardware Photos"); y += 2*fh; c++;
 		drawFooter(x, &y, &sel, &c);
 		drawStringS(x, y + fh, r * 0.8, sel == c ? 0 : g, sel == c ? 0 : b, "Back to Main Menu"); y += fh;
 
@@ -751,21 +754,36 @@ void drawHardwareTestsMenu() {
 					drawMemoryViewer(0);
 					break;
 				case 3:
+					drawSystemInfo();
+					break;
+				case 4:
 					scene3d();
 					break;
-				case 4:				
+				case 5: {
+					fmenuData logoMenu[] = { { LOGO_MODEL_MCS, "Mega Cat" },
+											 { LOGO_MODEL_SD, "Junker HQ" } };
+					int logo = selectMenu("3D Logos", logoMenu, 2, 1);
+					
+					if(logo != MENU_CANCEL)
+						drawMCSScreen(400, 1, logo);
+					break;
+				}
+				case 6:
+					drawPhotoViewer();
+					break;
+				case 7:				
 					helpWindow(GENERALHELP);
 					break;
-				case 5:
+				case 8:
 					selectVideoMode(1);
 					break;
-				case 6:
+				case 9:
 					selectOptions(1);
 					break;
-				case 7:
+				case 10:
 					drawCredits(1);
 					break;
-				case 8:
+				case 11:
 					exit = 1;
 					break;
 			}
