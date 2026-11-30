@@ -1461,12 +1461,13 @@ void drawLEDZoneTest() {
 #define CHANNEL_RIGHT	1
 #define TIMING_CHANNELS	2
 #define TIMING_BUFFERS	2
+#define RUMBLE_FRAMES	3
 
 void drawTimingReflexTest() {
 	char			msg[60];
 	int				clicks[10], done = 0, view = 0, speed = 1, change = 1;
 	int				x, y, x2, y2, pos = 0, i = 0, vary = 0, variation = 1;
-	int				audio = 0, rumble = 0;
+	int				audio = 0, rumble = 0, rumbleFrames = 0, rumbleOn = 0;
 	image			*sprite = NULL;
 	image			*spriteW = NULL, *spriteG = NULL, *spriteR = NULL;
 	wav64_t 		beepSamples;
@@ -1543,15 +1544,12 @@ void drawTimingReflexTest() {
 		x2 += speed;
 		
 		if(y == 96)	{				
-			//if(rumble)
-				//ControllerRumble(0, 1);
+			if(rumble)
+				rumbleFrames = RUMBLE_FRAMES;
 			
 			sprite = spriteR;
 		}
 		else {
-			//if(rumble)
-				//ControllerRumble(0, 0);
-				
 			if(y == 97 || y == 95) {
 				// one pixel off
 				sprite = spriteG;
@@ -1562,6 +1560,18 @@ void drawTimingReflexTest() {
 				sprite = spriteW;
 			}
 		}			
+
+		if(rumbleFrames) {
+			if(!rumbleOn) {
+				joypad_set_rumble_active(JOYPAD_PORT_1, true);
+				rumbleOn = 1;
+			}
+			rumbleFrames--;
+		}
+		else if(rumbleOn) {
+			joypad_set_rumble_active(JOYPAD_PORT_1, false);
+			rumbleOn = 0;
+		}
 
 		rdpqStart();
 		if(y == 96)
@@ -1609,14 +1619,18 @@ void drawTimingReflexTest() {
 		drawStringS(180, 20, 0xff, 0xff, 0xff, msg);
 		sprintf(msg, "Timing: %s", variation ? "random" : "rhythmic");
 		drawStringS(180, 20+fh, 0xff, 0xff, 0xff, msg);		
-		sprintf(msg, "Rumble: %s", rumble ? "on" : "off");
-		drawStringS(180, 20+2*fh, 0xff, 0xff, 0xff, msg);		
+
+		if(joypad_get_rumble_supported(JOYPAD_PORT_1)) {
+			sprintf(msg, "Rumble: %s", rumble ? "on" : "off");
+			drawStringS(180, 20+2*fh, 0xff, 0xff, 0xff, msg);
+		}
 
 		drawStringS(20, 170, 0x00, 0xff, 0x00, "Press A when sprites are aligned.");
 		drawStringS(20, 170+2*fh, 0x00, 0xff, 0x00, "R toggles horiz./vert. movement.");
 		drawStringS(20, 170+3*fh, 0x00, 0xff, 0x00, "L toggles rhythmic timing.");
 		drawStringS(20, 170+4*fh, 0x00, 0xff, 0x00, "CL toggles audio feedback.");
-		drawStringS(20, 170+5*fh, 0x00, 0xff, 0x00, "CR toggles rumble feedback.");
+		if(joypad_get_rumble_supported(JOYPAD_PORT_1))
+			drawStringS(20, 170+5*fh, 0x00, 0xff, 0x00, "CR toggles rumble feedback.");
 
 		checkMenu(MANUALLAG, NULL);
 		//drawNoVsyncWithAudio();
@@ -1626,6 +1640,12 @@ void drawTimingReflexTest() {
 		joypad_poll();
 		keys = controllerButtonsDown();
 		
+		if(keys.start && rumbleOn) {
+			// don't leave the motor running under the menu
+			joypad_set_rumble_active(JOYPAD_PORT_1, false);
+			rumbleOn = 0;
+			rumbleFrames = 0;
+		}
 		checkStart(keys);
 		if(keys.b)
 			done =	1;
@@ -1650,9 +1670,10 @@ void drawTimingReflexTest() {
 			audio =	!audio;	
 			
 		if(keys.c_right) {
-			rumble = !rumble;	
-			//if(!rumble)
-				//ControllerRumble(0, 0);
+			if(joypad_get_rumble_supported(JOYPAD_PORT_1))
+				rumble = !rumble;
+			else
+				rumble = 0;
 		}
 			
 		if(keys.r) {
@@ -1661,12 +1682,15 @@ void drawTimingReflexTest() {
 				view = 0;
 		}
 
-		if(keys.r) {
+		if(keys.l) {
 			variation = !variation;
 			if(!variation)
 				vary = 0;
 		}
 	}
+	
+	if(rumbleOn)
+		joypad_set_rumble_active(JOYPAD_PORT_1, false);
 	
 	// Clean up the audio buffer for next test that uses it
 	view = 4;

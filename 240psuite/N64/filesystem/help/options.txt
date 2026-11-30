@@ -1,0 +1,37 @@
+           OPTIONS (1/2)
+
+#YHorizontal Filter:#Y the N64 Video
+Interface stretches the image to
+fill each line.
+
+#GOff:#G The default. Pixels are
+    repeated as drawn, with hard
+    edges. Use it for
+    measurements.
+#GOn:#G The VI resamples the image,
+    blending neighboring pixels.
+    This softens vertical edges,
+    the "blur" seen in most N64
+    games.
+
+#YLimits:#Y in 16 bit the VI can't
+disable the filter in 256 wide
+modes: the #CGrid#C at 256 or 512
+and the vertical #CScroll Test#C. It
+stays #GOn#G there.
+
+
+                       #C(cont...)#C
+           OPTIONS (2/2)
+
+#YWhere to look:#Y #CSharpness#C,
+#CMonoscope#C, #CHorz./Vert. Stripes#C
+and #CCheckerboard#C. Changes are
+applied at the next frame.
+
+#YPAL Background:#Y fills the area
+around 240p patterns with a
+selectable color in #G288p#G and
+#G576i#G. Only on PAL consoles.
+#CChange PAL Background#C sets its
+red, green and blue values.

@@ -209,6 +209,73 @@ void drawButtonAt(int press, int x, int y, int r, int g, int b, char *text) {
 	drawStringS(x, y, press ? 0xff : r, press ? 0xff : g, press ? 0xff : b, text);
 }
 
+void getPortDescription(joypad_port_t port, char *str) {
+	char *device = NULL, *accessory = NULL;
+	
+	if(!joypad_is_connected(port)) {
+		sprintf(str, "P%d: empty", port+1);
+		return;
+	}
+	
+	switch(joypad_get_style(port)) {
+		case JOYPAD_STYLE_N64:
+			device = "N64";
+			break;
+		case JOYPAD_STYLE_GCN:
+			device = "GC";
+			break;
+		case JOYPAD_STYLE_MOUSE:
+			device = "Mouse";
+			break;
+		default: {
+			// not a pad: joybus keeps the last identifier it read for the port
+			joybus_identifier_t id = joybus_get_identifier(port, NULL);
+			
+			switch(id) {
+				case JOYBUS_IDENTIFIER_N64_VOICE_RECOGNITION:
+					device = "VRU";
+					break;
+				case JOYBUS_IDENTIFIER_N64_RANDNET_KEYBOARD:
+					device = "Keyboard";
+					break;
+				default:
+					sprintf(str, "P%d: ID %04X", port+1, id);
+					return;
+			}
+			break;
+		}
+	}
+	
+	switch(joypad_get_accessory_type(port)) {
+		case JOYPAD_ACCESSORY_TYPE_CONTROLLER_PAK:
+			accessory = "C.Pak";
+			break;
+		case JOYPAD_ACCESSORY_TYPE_RUMBLE_PAK:
+			accessory = "Rumble";
+			break;
+		case JOYPAD_ACCESSORY_TYPE_TRANSFER_PAK:
+			accessory = "T.Pak";
+			break;
+		case JOYPAD_ACCESSORY_TYPE_BIO_SENSOR:
+			accessory = "Bio";
+			break;
+		case JOYPAD_ACCESSORY_TYPE_SNAP_STATION:
+			accessory = "Snap";
+			break;
+		case JOYPAD_ACCESSORY_TYPE_UNKNOWN:
+			accessory = "?";
+			break;
+		default:
+			accessory = NULL;
+			break;
+	}
+	
+	if(accessory)
+		sprintf(str, "P%d: %s %s", port+1, device, accessory);
+	else
+		sprintf(str, "P%d: %s", port+1, device);
+}
+
 /*
  L         R
       Z     U
@@ -219,8 +286,10 @@ L R   S  A  D
    255 255
      255
 */
+
 void drawControllerAtCoord(int controller, int x, int y) {
-	char buffer[5];
+	char buffer[5], desc[20];
+	joypad_port_t port = (joypad_port_t)(controller - 1);
 	joypad_inputs_t pad_inputs;
 	joypad_buttons_t pad_held;
 	int analog_x, analog_y;
@@ -245,6 +314,13 @@ void drawControllerAtCoord(int controller, int x, int y) {
 		default:
 			return;
 	}
+	
+	getPortDescription(port, desc);
+	if(!joypad_is_connected(port)) {
+		drawStringS(x, y + 8*fh, 0x80, 0x80, 0x80, desc);
+		return;
+	}
+	drawStringS(x, y + 8*fh, 0x00, 0xff, 0xff, desc);
 	
 	drawButtonAt(pad_held.l, 		x + 1*fw, y, 114, 119, 128, "L");
 	drawButtonAt(pad_held.r, 		x + 11*fw, y, 114, 119, 128, "R");
@@ -290,7 +366,8 @@ void drawControllerAtCoord(int controller, int x, int y) {
 char num = 0;
 
 void drawControllerTest() {
-	int end = 0;
+	int end = 0, i = 0;
+	int rumbling[JOYPAD_PORT_COUNT] = { 0, 0, 0, 0 };
 	image *back = NULL;
 	joypad_buttons_t pad_held;
 	char buffer[25];
@@ -319,6 +396,13 @@ void drawControllerTest() {
 		
 		drawStringC(15, 0x00, 0xff, 0x00, "Controller Test");
 		drawStringC(25, 0xFF, 0xff, 0x00, "Left+Start in controller 1 to exit");
+
+		for(i = 0; i < JOYPAD_PORT_COUNT; i++) {
+			if(joypad_get_rumble_supported((joypad_port_t)i)) {
+				drawStringC(222, 0xAA, 0xAA, 0xAA, "Hold Z+A to rumble");
+				break;
+			}
+		}
 		drawControllerAtCoord(1, 30, 40);
 		drawControllerAtCoord(2, 170, 40);
 		
@@ -327,6 +411,18 @@ void drawControllerTest() {
 		waitVsync();
 		
 		joypad_poll();
+		
+		// Z+A rumbles
+		for(i = 0; i < JOYPAD_PORT_COUNT; i++) {
+			joypad_buttons_t held = joypad_get_buttons_held((joypad_port_t)i);
+			int rumble = held.z && held.a && joypad_get_rumble_supported((joypad_port_t)i);
+			
+			if(rumble != rumbling[i]) {
+				joypad_set_rumble_active((joypad_port_t)i, rumble);
+				rumbling[i] = rumble;
+			}
+		}
+		
 		pad_held = joypad_get_buttons_held(JOYPAD_PORT_1);
 		
 		if(pad_held.start && pad_held.d_left)
@@ -336,6 +432,11 @@ void drawControllerTest() {
 		if(randomInput && ++soakFrames > 300)
 			end = 1;
 #endif
+	}
+	
+	for(i = 0; i < JOYPAD_PORT_COUNT; i++) {
+		if(rumbling[i])
+			joypad_set_rumble_active((joypad_port_t)i, false);
 	}
 	
 	holdImage(back, 10);

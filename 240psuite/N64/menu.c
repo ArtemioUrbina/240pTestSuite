@@ -119,10 +119,10 @@ void showMenu() {
 		drawStringS(x, y, r, sel == c ? 0 : g, sel == c ? 0 : b, "Close"); 
 		
 		if(sel == 2 && enableVideoOption != VIDEO_MENU_ENABLED) {
-			y = menu->y+100;
+			y = menu->y + (menu->tiles ? menu->tiles->height : 100) + 4;
 			if(enablePAL288)
 				y -= OFFSET_288P;
-			drawStringC(y, r-0x30, g-0x30, b-0x30, enableVideoOption == VIDEO_MENU_NEEDS_XP ?
+			drawStringCB(y, 0xff, 0xff, 0xff, enableVideoOption == VIDEO_MENU_NEEDS_XP ?
 				"Needs the Expansion Pak" : "Set by this screen");
 		}
 		

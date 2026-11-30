@@ -52,22 +52,18 @@ field.
 PAL consoles output 625 lines
 with 576 visible, 288 in each
 field. In #G240p#G and #G480i#G the
-suite shows its patterns 1:1
-and centered, with black
-borders on top and bottom.
+suite shows its patterns 1:1 and
+centered, with borders on top
+and bottom.
 
 #G288p/576i:#G Enable them from
     #CPAL Options#C in this menu.
     They use the whole PAL
     visible area, 320x288p and
     640x576i. Most patterns are
-    240p and are centered, the
-    ones with PAL versions, like
-    the #YMonoscope#Y, use all lines.
+    240p and are centered.
 
-#CPAL Background#C fills the area
-around 240p patterns with a
-color, set it in #COptions#C.
+#CPAL Background#C in #COptions#C sets
+the color around 240p patterns.
 PAL pixels are wider than NTSC
-ones, geometry patterns have
-PAL specific versions.
+ones.
