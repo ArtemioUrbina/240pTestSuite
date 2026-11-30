@@ -59,55 +59,73 @@ uint32_t CRC32_finalize() {
 
 /**********************************/
 
-uint32_t calculateCRC(uint32_t startAddress, uint32_t size) {
-	uint8_t *start = NULL;
-	uint32_t address = 0, checksum = 0;
+uint32_t calculateCRC(uint8_t *data, uint32_t size) {
+	uint32_t i = 0;
+	
 	CRC32_reset();
-
-	start = (void*)startAddress;
-	for (address = 0; address < size; address ++) {
-		uint8_t data;
-		
-		data = start[address];
-
-		CRC32_update(data);
-	}
-
-	checksum = CRC32_finalize();
-	return checksum;
+	for(i = 0; i < size; i++)
+		CRC32_update(data[i]);
+	return CRC32_finalize();
 }
 
- 
 #define VISIBLE_HORZ	16
 #define VISIBLE_VERT	27
 #define CHARS_PER_BYTE	2
+#define PAGE_SIZE		(VISIBLE_HORZ*VISIBLE_VERT)
 
-#define MAX_LOCATIONS	1
-#define BASE_ADDRESS	0xA0000000
-#define MAX_ADDRESS		0xA03FFFF0
-#define MAX_ADDRESSXP	0xA07ffff0
 #define ADDR_JUMP		0x4000
+#define ADDR_JUMP_BIG	0x100000
 
 #define BUFFER_SIZE 128
- 
- void drawMemoryViewer(void *startAddress) {
-	int 			done = 0, ascii = 0, locpos = 0, docrc = 0;
-	uint32_t		address = 0, crc = 0, offset = fh, maxAddress = MAX_ADDRESS;
-	uint32_t		locations[MAX_LOCATIONS] = { BASE_ADDRESS };
+
+// start of code, set by n64.ld
+extern char __text_start[];
+
+#define MEM_RDRAM		0		// read through the uncached segment
+#define MEM_PI			1		// cartridge, read with io_read() so PI DMA is not disturbed
+
+typedef struct memLocation_st {
+	char		*name;
+	uint32_t	jump;		// physical address A jumps to
+	uint32_t	start;		// the area the D-pad and L/R move in
+	uint32_t	end;
+	int			type;
+} memLocation;
+
+// RSP memory and the cartridge only allow 32 bit reads, so everything is read in words
+uint32_t readMemWord(memLocation *loc, uint32_t phys) {
+	if(loc->type == MEM_PI)
+		return io_read(phys);
+	return *(volatile uint32_t*)(0xA0000000 | phys);
+}
+
+void drawMemoryViewer(void *startAddress) {
+	int 			done = 0, ascii = 0, locpos = 0, docrc = 0, numLocations = 0;
+	uint32_t		address = 0, crc = 0, offset = fh;
+	uint32_t		ramEnd = get_memory_size();
+	uint8_t			page[PAGE_SIZE];
 	char 			buffer[BUFFER_SIZE];
+	memLocation		locations[8];
+	memLocation		*loc = NULL;
 	joypad_buttons_t keys;
 	
-	if(startAddress)
-		address = (uint32_t)startAddress;
-	else
-		address = locations[0];
-		
+	// RAM ones share the whole RDRAM range
+	locations[numLocations++] = (memLocation){ "RDRAM", 0x00000000, 0x00000000, ramEnd, MEM_RDRAM };
+	locations[numLocations++] = (memLocation){ "Suite code", PhysicalAddr(__text_start), 0x00000000, ramEnd, MEM_RDRAM };
+	locations[numLocations++] = (memLocation){ "Heap", PhysicalAddr(__bss_end), 0x00000000, ramEnd, MEM_RDRAM };
 	if(hasMemExpansion())
-		maxAddress = MAX_ADDRESSXP;
+		locations[numLocations++] = (memLocation){ "Exp. Pak", 0x00400000, 0x00000000, ramEnd, MEM_RDRAM };
+	locations[numLocations++] = (memLocation){ "Cart ROM", 0x10000000, 0x10000000, 0x14000000, MEM_PI };
+	locations[numLocations++] = (memLocation){ "RSP DMEM/IMEM", 0x04000000, 0x04000000, 0x04002000, MEM_RDRAM };
+	locations[numLocations++] = (memLocation){ "VI registers", 0x04400000, 0x04400000, 0x04400038, MEM_RDRAM };
+	
+	loc = &locations[0];
+	address = loc->jump;
+	if(startAddress)
+		address = PhysicalAddr(startAddress);
 	
 	while(!done) {
 		int 	i = 0, j = 0;
-		uint8_t *mem = NULL;
 		
 		getDisplay();
 
@@ -115,15 +133,29 @@ uint32_t calculateCRC(uint32_t startAddress, uint32_t size) {
 		rdpqStart();
 		rdpqEnd();
 		
-		mem = (uint8_t*)address;
+		// read the page once, as words
+		memset(page, 0, PAGE_SIZE);
+		for(i = 0; i < PAGE_SIZE; i += 4) {
+			uint32_t word = 0;
+			
+			if(address + i >= loc->end)
+				break;
+			word = readMemWord(loc, address + i);
+			page[i] = word >> 24;
+			page[i+1] = word >> 16;
+			page[i+2] = word >> 8;
+			page[i+3] = word;
+		}
 		
 		if(docrc)
-			crc = calculateCRC(address, VISIBLE_HORZ*VISIBLE_VERT);
+			crc = calculateCRC(page, PAGE_SIZE);
 	
-		sprintf(buffer, "%08lX", address - 0xA0000000);
+		drawString(4*fw, 0, 0xff, 0xff, 0x00, loc->name);
+		
+		sprintf(buffer, "%08lX", address);
 		drawString((VISIBLE_HORZ-2)*2*fw, 0, 0x00, 0xff, 0x00, buffer);
 		
-		sprintf(buffer, "%08lX", address+VISIBLE_HORZ*VISIBLE_VERT- 0xA0000000);
+		sprintf(buffer, "%08lX", address + PAGE_SIZE < loc->end ? address + PAGE_SIZE : loc->end);
 		drawString((VISIBLE_HORZ-2)*2*fw, (VISIBLE_VERT)*fhR+fh, 0x00, 0xff, 0x00, buffer);
 
 		if(docrc) {
@@ -132,16 +164,20 @@ uint32_t calculateCRC(uint32_t startAddress, uint32_t size) {
 		}
 		
 		for(i = 0; i < VISIBLE_VERT; i++) {
+			// rows past the end of a small area like the VI registers stay empty
+			if(address + i*VISIBLE_HORZ >= loc->end)
+				break;
+			
 			if(ascii)
 				memset(buffer, 32, sizeof(char)*BUFFER_SIZE);
 			
 			for(j = 0; j < VISIBLE_HORZ; j++) {
 				if(!ascii)
-					sprintf(buffer+j*CHARS_PER_BYTE, "%02X", mem[i*VISIBLE_HORZ+j]);
+					sprintf(buffer+j*CHARS_PER_BYTE, "%02X", page[i*VISIBLE_HORZ+j]);
 				else {
 					uint16_t c;
 					
-					c = mem[i*VISIBLE_HORZ+j];
+					c = page[i*VISIBLE_HORZ+j];
 					if(c >= 32 && c <= 126)			// ASCII range
 						buffer[j*CHARS_PER_BYTE+1] = c;
 				}
@@ -159,42 +195,32 @@ uint32_t calculateCRC(uint32_t startAddress, uint32_t size) {
 		keys = controllerButtonsDown();
 	
 		checkStart(keys);
-		if(keys.d_left) {
-			if(address > locations[0])
-				address -= VISIBLE_HORZ*VISIBLE_VERT;
-			else
-				address = locations[0];
-		}
 		
-		if(keys.d_right) {
-			address += VISIBLE_HORZ*VISIBLE_VERT;
-
-			if(address >= maxAddress) 
-				address = maxAddress-VISIBLE_HORZ*VISIBLE_VERT;
-		}
-		
-		if(keys.d_up) {
-			if(address > locations[0]+ADDR_JUMP)
-				address -= ADDR_JUMP;
-			else
-				address = locations[0];
-		}
-		
-		if(keys.d_down) {
+		if(keys.d_left)
+			address = address >= loc->start + PAGE_SIZE ? address - PAGE_SIZE : loc->start;
+		if(keys.d_right)
+			address += PAGE_SIZE;
+		if(keys.d_up)
+			address = address >= loc->start + ADDR_JUMP ? address - ADDR_JUMP : loc->start;
+		if(keys.d_down)
 			address += ADDR_JUMP;
-			
-			if(address >= maxAddress)
-				address = maxAddress-VISIBLE_HORZ*VISIBLE_VERT;
-		}
+		if(keys.l)
+			address = address >= loc->start + ADDR_JUMP_BIG ? address - ADDR_JUMP_BIG : loc->start;
+		if(keys.r)
+			address += ADDR_JUMP_BIG;
+		
+		if(address + PAGE_SIZE > loc->end)
+			address = loc->end > loc->start + PAGE_SIZE ? loc->end - PAGE_SIZE : loc->start;
 		
 		if(keys.b)
 			done =	1;
 			
 		if(keys.a)  {
 			locpos ++;
-			if(locpos == MAX_LOCATIONS)
+			if(locpos == numLocations)
 				locpos = 0;
-			address = locations[locpos];
+			loc = &locations[locpos];
+			address = loc->jump & ~0xF;
 		}
 			
 		if(keys.c_left)

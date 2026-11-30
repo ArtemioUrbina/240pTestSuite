@@ -1,20 +1,21 @@
-          Memory Viewer
+          MEMORY VIEWER
 
-This shows selected regions of
-the main CPU virtual memory map.
+Shows #Y0x1B0#Y bytes of memory in
+hex. The area name is at the top
+left, the address range in green
+at the right.
 
-The current address range is
-shown in green at the right from
-top to bottom.
+#CA#C jumps to: #YRDRAM#Y, #YSuite code#Y,
+#YHeap#Y, #YExp. Pak#Y, #YCart ROM#Y,
+#YRSP DMEM/IMEM#Y and #YVI registers#Y.
 
-The left part of the screen shows
-#Y0x1A0#Y bytes in hex.
+#CLeft/Right#C move one screen.
+#CUp/Down#C move 16 KB.
+#CL/R#C move 1 MB.
+Moves stay inside the area.
 
-- Button #CA#C jumps to relevant
-memory locations.
+#CC-Left#C toggles #YASCII#Y mode.
+#CC-Right#C toggles the CRC of the
+current screen.
 
-- Button #CCR#C enabled CRC of
-the current screen.
-
-- Button #CCL#C toggles #YASCII#Y
-mode.
+VI registers update live.
