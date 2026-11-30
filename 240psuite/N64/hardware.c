@@ -608,7 +608,7 @@ void drawPhotoViewer() {
 		
 		checkStart(keys);
 		if(keys.b)
-			end = 1;º
+			end = 1;	
 		
 		if(keys.d_right || keys.r || keys.a) {
 			photo = (photo + 1) % NUM_PHOTOS;
