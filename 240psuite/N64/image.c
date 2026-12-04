@@ -1087,13 +1087,13 @@ void loadNumbers() {
 		bigNumbers[num] = loadImage("rom:/numbers.sprite");
 	}
 	
-	bigNumbers[NUMBER_WHITE]->palette[3] = graphics_make_color(IRE_100, IRE_100, IRE_100, 0xff);
+	bigNumbers[NUMBER_WHITE]->palette[3] = PAL_RGB(IRE_100, IRE_100, IRE_100);
 	updatePalette(bigNumbers[NUMBER_WHITE]);
-	bigNumbers[NUMBER_BLACK]->palette[3] = graphics_make_color(0, 0, 0, 0xff);
+	bigNumbers[NUMBER_BLACK]->palette[3] = PAL_RGB(0, 0, 0);
 	updatePalette(bigNumbers[NUMBER_BLACK]);
-	bigNumbers[NUMBER_RED]->palette[3] = graphics_make_color(IRE_100, 0, 0, 0xff);
+	bigNumbers[NUMBER_RED]->palette[3] = PAL_RGB(IRE_100, 0, 0);
 	updatePalette(bigNumbers[NUMBER_RED]);
-	bigNumbers[NUMBER_BLUE]->palette[3] = graphics_make_color(0, 0, IRE_100, 0xff);
+	bigNumbers[NUMBER_BLUE]->palette[3] = PAL_RGB(0, 0, IRE_100);
 	updatePalette(bigNumbers[NUMBER_BLUE]);
 }
 

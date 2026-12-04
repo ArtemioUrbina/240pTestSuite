@@ -62,6 +62,9 @@
 #define GREY_25		graphics_make_color(0x2b, 0x2b, 0x2b, 0xff)
 #define GREY_50		graphics_make_color(0x80, 0x80, 0x80, 0xff)
 
+
+#define PAL_RGB(r, g, b)	color_to_packed16(RGBA32(r, g, b, 0xff))
+
 typedef struct image_st {
 	sprite_t *tiles;
 	int	x;

@@ -347,15 +347,15 @@ void drawDropShadow(int striped) {
 
 void changeCirclePalette(image *blueCircle, image *redCircle, uint16_t color) {
 	if(color) {
-		blueCircle->palette[2] = COLOR_B;
+		blueCircle->palette[2] = PAL_RGB(0x00, 0x00, 0xff);
 		updatePalette(blueCircle);
-		redCircle->palette[2] = COLOR_R;
+		redCircle->palette[2] = PAL_RGB(0xff, 0x00, 0x00);
 		updatePalette(redCircle);
 	}
 	else {
-		blueCircle->palette[2] = GREY_50;
+		blueCircle->palette[2] = PAL_RGB(0x80, 0x80, 0x80);
 		updatePalette(blueCircle);
-		redCircle->palette[2] = GREY_25;
+		redCircle->palette[2] = PAL_RGB(0x2b, 0x2b, 0x2b);
 		updatePalette(redCircle);
 	}
 }
@@ -1485,11 +1485,11 @@ void drawTimingReflexTest() {
 	}
 	
 	// Prepare red variant so we don't invalidate caches later
-	spriteR->palette[4] = COLOR_R;
+	spriteR->palette[4] = PAL_RGB(0xff, 0x00, 0x00);
 	updatePalette(spriteR);
 	
 	// Prepare green variant so we don't invalidate caches later
-	spriteG->palette[4] = COLOR_G;
+	spriteG->palette[4] = PAL_RGB(0x00, 0xff, 0x00);
 	updatePalette(spriteG);
 		
 	hasBeep = openWAV(&beepSamples, "rom:/beep.wav64");
@@ -1619,18 +1619,17 @@ void drawTimingReflexTest() {
 		drawStringS(180, 20, 0xff, 0xff, 0xff, msg);
 		sprintf(msg, "Timing: %s", variation ? "random" : "rhythmic");
 		drawStringS(180, 20+fh, 0xff, 0xff, 0xff, msg);		
-
-		if(joypad_get_rumble_supported(JOYPAD_PORT_1)) {
+		if(joypad_get_rumble_supported(JOYPAD_PORT_1))
 			sprintf(msg, "Rumble: %s", rumble ? "on" : "off");
-			drawStringS(180, 20+2*fh, 0xff, 0xff, 0xff, msg);
-		}
+		else
+			sprintf(msg, "Rumble: no pak");
+		drawStringS(180, 20+2*fh, 0xff, 0xff, 0xff, msg);		
 
 		drawStringS(20, 170, 0x00, 0xff, 0x00, "Press A when sprites are aligned.");
 		drawStringS(20, 170+2*fh, 0x00, 0xff, 0x00, "R toggles horiz./vert. movement.");
 		drawStringS(20, 170+3*fh, 0x00, 0xff, 0x00, "L toggles rhythmic timing.");
 		drawStringS(20, 170+4*fh, 0x00, 0xff, 0x00, "CL toggles audio feedback.");
-		if(joypad_get_rumble_supported(JOYPAD_PORT_1))
-			drawStringS(20, 170+5*fh, 0x00, 0xff, 0x00, "CR toggles rumble feedback.");
+		drawStringS(20, 170+5*fh, 0x00, 0xff, 0x00, "CR toggles rumble feedback.");
 
 		checkMenu(MANUALLAG, NULL);
 		//drawNoVsyncWithAudio();

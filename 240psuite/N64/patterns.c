@@ -42,9 +42,9 @@ void drawPLUGE() {
 		freeImage(&back);
 		return;
 	}
-	borderGreen->palette[1] = COLOR_R;
+	borderGreen->palette[1] = PAL_RGB(0xff, 0x00, 0x00);
 	updatePalette(borderGreen);
-	borderRed->palette[1] = COLOR_G;
+	borderRed->palette[1] = PAL_RGB(0x00, 0xff, 0x00);
 	updatePalette(borderRed);
 		
 	while(!end) {
@@ -607,13 +607,13 @@ void drawMonoscope() {
 				whiteGrid = 0xff;
 			
 			// cyan
-			monoscope->palette[1] = graphics_make_color(0, colorBorder, colorBorder, 0xff);
+			monoscope->palette[1] = PAL_RGB(0, colorBorder, colorBorder);
 			// Green
-			monoscope->palette[4] = graphics_make_color(0, colorBorder, 0, 0xff);
+			monoscope->palette[4] = PAL_RGB(0, colorBorder, 0);
 			// magenta
-			monoscope->palette[3] = graphics_make_color(colorBorder, 0, colorBorder, 0xff);
+			monoscope->palette[3] = PAL_RGB(colorBorder, 0, colorBorder);
 			// white
-			monoscope->palette[5] = graphics_make_color(whiteGrid, whiteGrid, whiteGrid, 0xff);
+			monoscope->palette[5] = PAL_RGB(whiteGrid, whiteGrid, whiteGrid);
 			updatePalette(monoscope);
 			changed = 0;
 		}
