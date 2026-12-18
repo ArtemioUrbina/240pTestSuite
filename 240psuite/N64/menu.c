@@ -118,6 +118,7 @@ void showMenu() {
 		drawStringS(x, y, r, sel == c ? 0 : g, sel == c ? 0 : b, "Close"); 
 		
 		if(sel == 2 && enableVideoOption != VIDEO_MENU_ENABLED) {
+			// just below the menu box, over the pattern, so it gets a black background
 			y = menu->y + (menu->tiles ? menu->tiles->height : 100) + 4;
 			if(enablePAL288)
 				y -= OFFSET_288P;
@@ -874,14 +875,18 @@ void SD_blink_cycle(image *sd) {
 	if(SD_b1 && SD_b2 && blink_counter > 230)
 	{
 		if(!is_blinking) {
-			// 2% chance every frame after 240
-			if(rand()%100 < 98)	{
+			// 2% chance every frame after 230
+			if(rand()%100 < 2) {
 				is_blinking = 1;
 				blink_counter = 230;
 				rdpqDrawImage(SD_b1);
 			}
 		}
 		else {
+			// half closed, closed, half closed
+			if(blink_counter < 232)
+				rdpqDrawImage(SD_b1);
+
 			if(blink_counter >= 232 && blink_counter < 234)
 				rdpqDrawImage(SD_b2);
 				
