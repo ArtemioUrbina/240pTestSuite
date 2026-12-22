@@ -513,27 +513,81 @@ void drawSharpness() {
 	freeImage(&back);
 }
 
+#define MONO_320	0
+#define MONO_256	1
+#define MONO_ALT	2
+#define MONO_ALT_FRAMES	60
+
+int selectMonoscopeRes(int current) {
+	fmenuData resMenu[3] = {	{ MONO_320, "320x240" },
+								{ MONO_256, "256x240" },
+								{ MONO_ALT, "Alternate" } };
+	
+	return selectMenu("Select", resMenu, 3, current+1);
+}
+
 void drawMonoscope() {
 	int		end = 0, changed = 1, oldVMode = vMode;
-	image	*monoscope = NULL;
-	int		whiteGrid = 0xff, colorBorder = 0xff;
+	int		monoRes = MONO_320, showRes = MONO_320, frames = 0;
+	image	*monoscope = NULL, *mono320 = NULL, *mono256 = NULL;
+	int		whiteGrid = 0xff, colorBorder = 0xff, forced288 = 0;
+	resolution_t oldRes = current_resolution;
 	joypad_buttons_t keys;
 #ifdef DEBUG_BENCHMARK
 	int showDebug = 1;
 #endif
 	
-	monoscope = loadImagePAL("rom:/monoscope.sprite");
-	if(!monoscope)
+	// PAL always uses the 288 line monoscope
+	if(isPAL) {
+		if(!enablePAL288) {
+			togglePAL288();
+			forced288 = 1;
+			// let the mode change happen before loading
+			getDisplay();
+			rdpqStart();
+			rdpqClearScreen();
+			rdpqEnd();
+			waitVsync();
+		}
+		oldVMode = vMode;
+		setMenuVideo(VIDEO_MENU_DISABLED);
+	}
+	
+	mono320 = loadImagePAL("rom:/monoscope.sprite");
+	if(!mono320) {
+		if(forced288)
+			togglePAL288();
+		if(isPAL)
+			setMenuVideo(VIDEO_MENU_ENABLED);
 		return;
+	}
+	
+	// 320/256 choice is NTSC only
+	if(!isPAL) {
+		mono256 = loadImage("rom:/monoscope-256.sprite");
+		if(mono256) {
+			monoRes = selectMonoscopeRes(monoRes);
+			if(monoRes == MENU_CANCEL) {
+				freeImage(&mono320);
+				freeImage(&mono256);
+				return;
+			}
+			setMenuVideo(VIDEO_MENU_DISABLED);
+			showRes = monoRes == MONO_256 ? MONO_256 : MONO_320;
+			changeVMode(showRes == MONO_256 ? RESOLUTION_256x240 : RESOLUTION_320x240);
+		}
+	}
+	monoscope = showRes == MONO_256 ? mono256 : mono320;
 	
 	while(!end) {
-		if(oldVMode != vMode) {
+		if(isPAL && oldVMode != vMode) {
 			image *newMono = NULL;
 			
 			newMono = loadImagePAL("rom:/monoscope.sprite");
 			if(newMono) {
-				freeImage(&monoscope);
-				monoscope = newMono;
+				freeImage(&mono320);
+				mono320 = newMono;
+				monoscope = mono320;
 				changed = 1;
 			}
 			oldVMode = vMode;
@@ -590,6 +644,34 @@ void drawMonoscope() {
 			changed = 1;
 		}
 		
+		if(mono256) {
+			int newShow = showRes;
+			
+			if(keys.a) {
+				int tmpRes = selectMonoscopeRes(monoRes);
+				
+				if(tmpRes != MENU_CANCEL) {
+					monoRes = tmpRes;
+					frames = 0;
+					newShow = monoRes == MONO_256 ? MONO_256 : MONO_320;
+				}
+			}
+			
+			// one second on each width
+			if(monoRes == MONO_ALT) {
+				if(++frames >= MONO_ALT_FRAMES) {
+					frames = 0;
+					newShow = showRes == MONO_320 ? MONO_256 : MONO_320;
+				}
+			}
+			
+			if(newShow != showRes) {
+				showRes = newShow;
+				monoscope = showRes == MONO_256 ? mono256 : mono320;
+				changeVMode(showRes == MONO_256 ? RESOLUTION_256x240 : RESOLUTION_320x240);
+			}
+		}
+		
 #ifdef DEBUG_BENCHMARK
 		if(keys.z)
 			showDebug = !showDebug;
@@ -606,15 +688,21 @@ void drawMonoscope() {
 			if(whiteGrid > 0xff)
 				whiteGrid = 0xff;
 			
-			// cyan
-			monoscope->palette[1] = PAL_RGB(0, colorBorder, colorBorder);
-			// Green
-			monoscope->palette[4] = PAL_RGB(0, colorBorder, 0);
-			// magenta
-			monoscope->palette[3] = PAL_RGB(colorBorder, 0, colorBorder);
-			// white
-			monoscope->palette[5] = PAL_RGB(whiteGrid, whiteGrid, whiteGrid);
-			updatePalette(monoscope);
+			for(int i = 0; i < 2; i++) {
+				image *mono = i ? mono256 : mono320;
+				
+				if(!mono)
+					continue;
+				// cyan
+				mono->palette[1] = PAL_RGB(0, colorBorder, colorBorder);
+				// Green
+				mono->palette[4] = PAL_RGB(0, colorBorder, 0);
+				// magenta
+				mono->palette[3] = PAL_RGB(colorBorder, 0, colorBorder);
+				// white
+				mono->palette[5] = PAL_RGB(whiteGrid, whiteGrid, whiteGrid);
+				updatePalette(mono);
+			}
 			changed = 0;
 		}
 		
@@ -622,7 +710,17 @@ void drawMonoscope() {
 			end = 1;
 	}
 	
-	freeImage(&monoscope);
+	if(mono256) {
+		changeVMode(oldRes);
+		setMenuVideo(VIDEO_MENU_ENABLED);
+	}
+	if(isPAL) {
+		if(forced288)
+			togglePAL288();
+		setMenuVideo(VIDEO_MENU_ENABLED);
+	}
+	freeImage(&mono320);
+	freeImage(&mono256);
 	setClearScreen();
 }
 

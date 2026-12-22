@@ -1,4 +1,4 @@
-         MONOSCOPE (1/4)
+         MONOSCOPE (1/5)
 
 The Monoscope Pattern is the
 traditional tool for calibrating
@@ -22,7 +22,7 @@ against the 30IRE pattern.
 
 
                        #C(cont...)#C
-         MONOSCOPE (2/4)
+         MONOSCOPE (2/5)
 
 2. #CStatic/Center Convergence#C. The
 center crosshair is used to
@@ -46,7 +46,7 @@ issues.
 
 
                        #C(cont...)#C
-         MONOSCOPE (3/4)
+         MONOSCOPE (3/5)
 
 5. #CAspect Ratio#C. A new feature
 to help set VSIZE and HSIZE
@@ -70,7 +70,7 @@ but most do.
 
 
                        #C(cont...)#C
-         MONOSCOPE (4/4)
+         MONOSCOPE (4/5)
 
 6. #CLinearity#C. Is the hardest part
 of the deflection circuit.
@@ -91,5 +91,29 @@ borders on CRTs.
    White    90%      #GGreen#G 91%
    #MMagenta#M  95%      #CCyan#C  100%
 
-Pattern designed by #GKeith Raney#G
 
+
+                       #C(cont...)#C
+         MONOSCOPE (5/5)
+
+#YA#Y selects 320, 256 or Alternate
+(NTSC only). PAL shows 288 lines.
+
+The N64 has a single pixel
+clock. A 256 wide framebuffer is
+stretched by the video scaler to
+the same width as 320, so the
+signal timing does not change.
+The 256 version is drawn for its
+wider pixels and shows the
+scaler's artifacts: with the
+filter off, pixels alternate
+between 2 and 3 dots wide.
+
+Alternate switches width every
+second to compare both patterns.
+No commercial game is known to
+use 256, it is mainly used by
+homebrew.
+
+Pattern designed by #GKeith Raney#G
