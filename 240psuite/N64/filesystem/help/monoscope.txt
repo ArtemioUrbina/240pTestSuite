@@ -96,8 +96,8 @@ borders on CRTs.
                        #C(cont...)#C
          MONOSCOPE (5/5)
 
-#YA#Y selects 320, 256 or Alternate
-(NTSC only). PAL shows 288 lines.
+#YA#Y selects 320, 256 or Alternate.
+PAL always shows 288 lines.
 
 The N64 has a single pixel
 clock. A 256 wide framebuffer is

@@ -516,18 +516,24 @@ void drawSharpness() {
 #define MONO_320	0
 #define MONO_256	1
 #define MONO_ALT	2
-#define MONO_ALT_FRAMES	60
+#define MONO_ALT_FRAMES	(isPAL ? 50 : 60)
 
 int selectMonoscopeRes(int current) {
-	fmenuData resMenu[3] = {	{ MONO_320, "320x240" },
-								{ MONO_256, "256x240" },
+	fmenuData resMenu[3] = {	{ MONO_320, isPAL ? "320x288" : "320x240" },
+								{ MONO_256, isPAL ? "256x288" : "256x240" },
 								{ MONO_ALT, "Alternate" } };
 	
 	return selectMenu("Select", resMenu, 3, current+1);
 }
 
+resolution_t monoscopeRes(int showRes) {
+	if(isPAL)
+		return showRes == MONO_256 ? RESOLUTION_256x288 : RESOLUTION_320x288;
+	return showRes == MONO_256 ? RESOLUTION_256x240 : RESOLUTION_320x240;
+}
+
 void drawMonoscope() {
-	int		end = 0, changed = 1, oldVMode = vMode;
+	int		end = 0, changed = 1;
 	int		monoRes = MONO_320, showRes = MONO_320, frames = 0;
 	image	*monoscope = NULL, *mono320 = NULL, *mono256 = NULL;
 	int		whiteGrid = 0xff, colorBorder = 0xff, forced288 = 0;
@@ -549,7 +555,7 @@ void drawMonoscope() {
 			rdpqEnd();
 			waitVsync();
 		}
-		oldVMode = vMode;
+		oldRes = current_resolution;
 		setMenuVideo(VIDEO_MENU_DISABLED);
 	}
 	
@@ -562,37 +568,24 @@ void drawMonoscope() {
 		return;
 	}
 	
-	// 320/256 choice is NTSC only
-	if(!isPAL) {
-		mono256 = loadImage("rom:/monoscope-256.sprite");
-		if(mono256) {
-			monoRes = selectMonoscopeRes(monoRes);
-			if(monoRes == MENU_CANCEL) {
-				freeImage(&mono320);
-				freeImage(&mono256);
-				return;
-			}
-			setMenuVideo(VIDEO_MENU_DISABLED);
-			showRes = monoRes == MONO_256 ? MONO_256 : MONO_320;
-			changeVMode(showRes == MONO_256 ? RESOLUTION_256x240 : RESOLUTION_320x240);
+	mono256 = loadImagePAL("rom:/monoscope-256.sprite");
+	if(mono256) {
+		monoRes = selectMonoscopeRes(monoRes);
+		if(monoRes == MENU_CANCEL) {
+			freeImage(&mono320);
+			freeImage(&mono256);
+			if(forced288)
+				togglePAL288();
+			setMenuVideo(VIDEO_MENU_ENABLED);
+			return;
 		}
+		setMenuVideo(VIDEO_MENU_DISABLED);
+		showRes = monoRes == MONO_256 ? MONO_256 : MONO_320;
+		changeVMode(monoscopeRes(showRes));
 	}
 	monoscope = showRes == MONO_256 ? mono256 : mono320;
 	
 	while(!end) {
-		if(isPAL && oldVMode != vMode) {
-			image *newMono = NULL;
-			
-			newMono = loadImagePAL("rom:/monoscope.sprite");
-			if(newMono) {
-				freeImage(&mono320);
-				mono320 = newMono;
-				monoscope = mono320;
-				changed = 1;
-			}
-			oldVMode = vMode;
-		}
-		
 		getDisplay();
 
 		rdpqStart();
@@ -668,7 +661,7 @@ void drawMonoscope() {
 			if(newShow != showRes) {
 				showRes = newShow;
 				monoscope = showRes == MONO_256 ? mono256 : mono320;
-				changeVMode(showRes == MONO_256 ? RESOLUTION_256x240 : RESOLUTION_320x240);
+				changeVMode(monoscopeRes(showRes));
 			}
 		}
 		
@@ -710,15 +703,11 @@ void drawMonoscope() {
 			end = 1;
 	}
 	
-	if(mono256) {
+	if(mono256)
 		changeVMode(oldRes);
-		setMenuVideo(VIDEO_MENU_ENABLED);
-	}
-	if(isPAL) {
-		if(forced288)
-			togglePAL288();
-		setMenuVideo(VIDEO_MENU_ENABLED);
-	}
+	if(forced288)
+		togglePAL288();
+	setMenuVideo(VIDEO_MENU_ENABLED);
 	freeImage(&mono320);
 	freeImage(&mono256);
 	setClearScreen();
