@@ -527,8 +527,6 @@ int selectMonoscopeRes(int current) {
 }
 
 resolution_t monoscopeRes(int showRes) {
-	if(isPAL)
-		return showRes == MONO_256 ? RESOLUTION_256x288 : RESOLUTION_320x288;
 	return showRes == MONO_256 ? RESOLUTION_256x240 : RESOLUTION_320x240;
 }
 

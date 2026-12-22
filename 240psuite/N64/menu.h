@@ -31,7 +31,7 @@
 
 #define VERSION_NUMBER "N64 1.0"
 #ifndef VERSION_DATE
-#define VERSION_DATE "2026/12/15"
+#define VERSION_DATE "2026/12/22"
 #endif
 
 void checkMenu(char *help, int *reload);
